@@ -24,8 +24,7 @@
 
 <p align="center">
   <a href="#-in-english">🇬🇧 English</a> |
-  <a href="#-на-русском">🇷🇺 Русский</a> |
-  <a href="#-translations">🌍 Other Languages</a>
+  <a href="#-technical-details">⚙️ Technical Details</a>
 </p>
 
 ---
@@ -102,8 +101,9 @@ Supports **17 languages**, auto-detected by Home Assistant:
 
 ### 👨‍💻 Author
 
-Developed & maintained by **Satimaro (Ukraine)** 🇺🇦  
-Original base: [dave-code-ruiz/elkbledom](https://github.com/dave-code-ruiz/elkbledom)
+Developed & maintained by **WinderTP**  \
+Created with assistance from **Hermes Agent** (Nous Research)  \
+Based on [Satimaro/elkbledom-fastlink](https://github.com/Satimaro/elkbledom-fastlink) by **Satimaro**, which was originally based on [dave-code-ruiz/elkbledom](https://github.com/dave-code-ruiz/elkbledom)
 
 ---
 
@@ -111,75 +111,6 @@ Original base: [dave-code-ruiz/elkbledom](https://github.com/dave-code-ruiz/elkb
 
 If you like this integration — give it a ⭐ on GitHub!  
 It helps others discover a faster, smarter ELK-BLEDOM experience ❤️  
-
----
-
-## 🇷🇺 На русском
-
-> 🧠 Улучшенная BLE-интеграция для **ELK-BLEDOM** и **MELK (Magic Lantern)** в Home Assistant  
-> ⚡ Быстрая, стабильная и гибкая — с интеллектуальным управлением яркостью, полной поддержкой эффектов и авто-восстановлением соединения.
-
----
-
-### 🚀 Основные возможности
-
-✅ Постоянное BLE-соединение без лагов  
-✅ Умная система яркости — Auto / RGB / Native  
-✅ Реальная 100% мощность при нативном режиме  
-✅ Плавная цветовая кривая и коррекция RGB  
-✅ Эффекты со скоростью и плавными переходами  
-✅ Эмуляция цветовой температуры (тёплый ↔ холодный)  
-✅ Мгновенное восстановление соединения  
-✅ Оптимизация BLE-команд под **5050 RGB** и **RGBIC**  
-✅ Интерфейс переведён на 17 языков  
-✅ **Поддержка MELK (Magic Lantern)** — 67 эффектов, скорость 0–100, фильтрация по типу устройства  
-
----
-
-### 🛠️ Установка через [HACS](https://hacs.xyz/)
-
-1. Откройте **HACS**  
-2. Найдите **elkbledom_fastlink**  
-3. Установите и перезапустите Home Assistant  
-4. Добавьте устройство через **Настройки → Интеграции → Elkbledom-FastLink**
-
-### 🛠️ Ручная установка
-
-Склонируйте репозиторий в папку:  
-`config/custom_components/elkbledom_fastlink/`
-
----
-
-### ⚙️ Совместимость
-
-| Контроллер | Поддержка |
-|-------------|------------|
-| ELK-BLEDOM  | ✅ Полная |
-| LEDBLE      | ✅ Полная |
-| MELK        | ✅ Полная |
-| ELK-BULB / BULB2 | ✅ Полная |
-| RGBIC 5050 LED Strip | ✅ Полная |
-
----
-
-### 🌍 Переводы
-
-Поддержка **17 языков**, автоопределение по настройкам Home Assistant:  
-🇷🇺 Русский • 🇺🇸 Английский • 🇺🇦 Украинский • 🇩🇪 Немецкий • 🇫🇷 Французский • 🇮🇹 Итальянский • 🇪🇸 Испанский • 🇵🇱 Польский • 🇨🇿 Чешский • 🇸🇰 Словацкий • 🇹🇷 Турецкий • 🇳🇱 Нидерландский • 🇧🇷 Португальский (Бразилия) • 🇸🇪 Шведский • 🇩🇰 Датский • 🇳🇴 Норвежский • 🇨🇳 Китайский • 🇯🇵 Японский • 🇰🇷 Корейский  
-
----
-
-### 👨‍💻 Автор
-
-Разработано и поддерживается — **Satimaro (Украина)** 🇺🇦  
-Оригинальный проект: [dave-code-ruiz/elkbledom](https://github.com/dave-code-ruiz/elkbledom)
-
----
-
-### ⭐ Поддержите проект
-
-Если интеграция вам понравилась — поставьте ⭐ на GitHub!  
-Это поможет другим пользователям найти стабильную и быструю версию ❤️  
 
 ---
 
