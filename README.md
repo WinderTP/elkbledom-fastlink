@@ -6,11 +6,11 @@
   <img src="https://raw.githubusercontent.com/Satimaro/elkbledom-fastlink/main/brands/elkbledom_fastlink/icon.png" width="120" height="120" alt="ELK-BLEDOM FastLink Icon">
 </p>
 
-<h1 align="center">💡 ELK-BLEDOM FastLink</h1>
+<h1 align="center">💡 ELK/MELK BLEDOM FastLink</h1>
 
 <p align="center">
-  <em>Fast & Stable BLE integration for ELK-BLEDOM lights in Home Assistant</em><br>
-  <em>Быстрая и стабильная BLE-интеграция для лент ELK-BLEDOM в Home Assistant</em>
+  <em>Fast & Stable BLE integration for ELK and MELK (Magic Lantern) lights in Home Assistant</em><br>
+  <em>Быстрая и стабильная BLE-интеграция для лент ELK и MELK (Magic Lantern) в Home Assistant</em>
 </p>
 
 ---
@@ -32,7 +32,7 @@
 
 ## 🇬🇧 In English
 
-> 🧠 A refined BLE integration for **ELK-BLEDOM** LED controllers in Home Assistant  
+> 🧠 A refined BLE integration for **ELK-BLEDOM** and **MELK (Magic Lantern)** LED controllers in Home Assistant  
 > ⚡ Fast, reliable, and feature-rich — with smart brightness logic, full effect support, and seamless reconnects.
 
 ---
@@ -48,6 +48,22 @@
 ✅ Fast reconnect & state recovery  
 ✅ Optimized for **5050 RGB** and **RGBIC** LED strips  
 ✅ 17 languages supported, auto-detected  
+✅ **MELK (Magic Lantern) support** — 67 effects, speed 0–100, per-device-type effect filtering  
+
+---
+
+### 🔮 MELK (Magic Lantern) Support
+
+MELK devices (e.g. `MELK-OG10W`) are detected automatically by device name and get their own effect set.
+
+| Feature | ELK | MELK |
+|---------|-----|------|
+| Effects | 23 | 67 (Curtain, Trans, Water, Flow, Tail, Run, RunBack, Scenes, omni-color) |
+| Effect frame | `7e 04 03 <id> 03 00 00 00 ef` | `7e 05 03 <id> 06 ff ff 00 ef` |
+| Speed range | 1–31 | 0–100 |
+| Effect ID `0x00` | off (fallback to static) | valid effect (auto_play) |
+
+Protocol source: [chameleonbr/LED_UNION — elk-melk.md](https://github.com/chameleonbr/LED_UNION/blob/main/docs/protocol/elk-melk.md)
 
 ---
 
@@ -100,7 +116,7 @@ It helps others discover a faster, smarter ELK-BLEDOM experience ❤️
 
 ## 🇷🇺 На русском
 
-> 🧠 Улучшенная BLE-интеграция для **ELK-BLEDOM** в Home Assistant  
+> 🧠 Улучшенная BLE-интеграция для **ELK-BLEDOM** и **MELK (Magic Lantern)** в Home Assistant  
 > ⚡ Быстрая, стабильная и гибкая — с интеллектуальным управлением яркостью, полной поддержкой эффектов и авто-восстановлением соединения.
 
 ---
@@ -116,6 +132,7 @@ It helps others discover a faster, smarter ELK-BLEDOM experience ❤️
 ✅ Мгновенное восстановление соединения  
 ✅ Оптимизация BLE-команд под **5050 RGB** и **RGBIC**  
 ✅ Интерфейс переведён на 17 языков  
+✅ **Поддержка MELK (Magic Lantern)** — 67 эффектов, скорость 0–100, фильтрация по типу устройства  
 
 ---
 
