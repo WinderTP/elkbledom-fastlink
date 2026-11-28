@@ -30,8 +30,8 @@ class BLEDOMSpeedControl(NumberEntity):
     """Entity for controlling ELK-BLEDOM effect speed."""
 
     _attr_mode = "slider"
-    _attr_native_min_value = 1
-    _attr_native_max_value = 31
+    _attr_native_min_value = 0
+    _attr_native_max_value = 100
     _attr_native_step = 1
     _attr_icon = "mdi:speedometer"
 
@@ -65,13 +65,10 @@ class BLEDOMSpeedControl(NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         """Send BLE speed command to device."""
         try:
-            value_int = int(max(1, min(value, 31)))
-            if self._instance.is_melk:
-                await self._instance.set_effect_speed_melk(value_int)
-            else:
-                await self._instance.set_effect_speed(value_int)
+            value_int = int(max(0, min(value, 100)))
+            await self._instance.set_effect_speed(value_int)
             self._effect_speed = value_int
             self.async_write_ha_state()
-            _LOGGER.debug("%s: effect speed set to %d (melk=%s)", self._instance.name, value_int, self._instance.is_melk)
+            _LOGGER.debug("%s: effect speed set to %d", self._instance.name, value_int)
         except Exception as e:
             _LOGGER.error("Failed to set effect speed: %s", e)
