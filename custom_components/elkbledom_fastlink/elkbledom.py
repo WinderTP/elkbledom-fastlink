@@ -400,6 +400,25 @@ class BLEDOMInstance:
         self._effect_speed = s
         await self._write([0x7E, 0x00, 0x02, s, 0x03, 0x00, 0x00, 0x00, 0xEF])
 
+    @retry_bluetooth_connection_error
+    async def set_effect_melk(self, value: int):
+        """MELK (Magic Lantern) effect — frame: 7e 05 03 <id> 06 ff ff 00 ef
+
+        Note: 0x00 is a valid effect ID (auto_play) for MELK, not 'off'.
+        To stop MELK effects, send a static color instead.
+        """
+        try:
+            await self._ensure_connected()
+            if value is None:
+                await self.set_color(self._rgb_color, self._brightness)
+                self._last_effect = None
+                return
+            # 0x00 is a VALID effect (auto_play) for MELK - don't treat as 'off'
+            await self._write([0x7E, 0x05, 0x03, value, 0x06, 0xFF, 0xFF, 0x00, 0xEF])
+            self._last_effect = value
+        except Exception as e:
+            LOGGER.error("%s: set_effect_melk error: %s", self.name, e)
+
     async def stop(self):
         await self._async_save_state()
         if self._client and self._client.is_connected:

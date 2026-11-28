@@ -19,6 +19,7 @@ from homeassistant.helpers import device_registry
 from .const import (
     DOMAIN,
     EFFECTS_MAP,        # {"crossfade_red": 0x8B, ...}
+    EFFECTS_MELK_MAP,   # {"auto_play": 0x00, ...}
     EFFECT_LABELS,      # {"crossfade_red": "🔴 Fade Red", ...}
 )
 from .elkbledom import BLEDOMInstance
@@ -56,15 +57,20 @@ class BLEDOMLight(LightEntity):
         self._current_effect_key: str = "none"
 
         # Подготовим красивые списки/мапы для UI
-        # порядок: "none" первым, далее остальные по исходному EFFECTS_MAP
+        # порядок: "none" первым, далее ELK эффекты, затем MELK эффекты
+        all_effect_keys = ["none"] + [k for k in EFFECTS_MAP.keys() if k != "none"]
+        all_effect_keys += [k for k in EFFECTS_MELK_MAP.keys() if k != "none"]
+
         pretty = []
-        for key in ["none"] + [k for k in EFFECTS_MAP.keys() if k != "none"]:
+        for key in all_effect_keys:
             pretty.append(EFFECT_LABELS.get(key, key))
 
         self._pretty_effect_list = pretty                          # список красивых строк
-        self._key2pretty = {k: EFFECT_LABELS.get(k, k) for k in EFFECTS_MAP.keys()}
+        self._key2pretty = {k: EFFECT_LABELS.get(k, k) for k in all_effect_keys}
         # обратная мапа: красивая строка -> «сырой» ключ
         self._pretty2key = {v: k for k, v in self._key2pretty.items()}
+        # мапа: ключ -> True если это MELK эффект (для роутинга)
+        self._melk_effect_keys = set(EFFECTS_MELK_MAP.keys())
 
     # -----------------------
     # Обязательные свойства
@@ -139,6 +145,11 @@ class BLEDOMLight(LightEntity):
                 await self._instance.set_effect(effect_id)
                 self._current_effect_key = effect_key
                 _LOGGER.debug("Applied effect: key=%s id=0x%02X", effect_key, effect_id)
+            elif effect_key in EFFECTS_MELK_MAP:
+                effect_id = EFFECTS_MELK_MAP[effect_key]
+                await self._instance.set_effect_melk(effect_id)
+                self._current_effect_key = effect_key
+                _LOGGER.debug("Applied MELK effect: key=%s id=0x%02X", effect_key, effect_id)
 
         if not kwargs:
             await self._instance.set_color(self._instance.rgb_color)
