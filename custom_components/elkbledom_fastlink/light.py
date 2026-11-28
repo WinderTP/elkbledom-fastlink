@@ -47,30 +47,35 @@ class BLEDOMLight(LightEntity):
     _attr_supported_features = LightEntityFeature.EFFECT
 
     def __init__(self, instance: BLEDOMInstance, name: str, entry_id: str) -> None:
-        self._instance = instance
-        self._attr_name = name
-        self._entry_id = entry_id
-        self._attr_unique_id = f"{self._instance.address}_light"
-        self._last_color_mode = ColorMode.RGB
+            self._instance = instance
+            self._attr_name = name
+            self._entry_id = entry_id
+            self._attr_unique_id = f"{self._instance.address}_light"
+            self._last_color_mode = ColorMode.RGB
 
-        # Текущее «сырое» имя эффекта (ключ из const), по умолчанию none
-        self._current_effect_key: str = "none"
+            # Текущее «сырое» имя эффекта (ключ из const), по умолчанию none
+            self._current_effect_key: str = "none"
 
-        # Подготовим красивые списки/мапы для UI
-        # порядок: "none" первым, далее ELK эффекты, затем MELK эффекты
-        all_effect_keys = ["none"] + [k for k in EFFECTS_MAP.keys() if k != "none"]
-        all_effect_keys += [k for k in EFFECTS_MELK_MAP.keys() if k != "none"]
+            # Определяем тип устройства для фильтрации эффектов
+            self._is_melk = self._instance.is_melk
 
-        pretty = []
-        for key in all_effect_keys:
-            pretty.append(EFFECT_LABELS.get(key, key))
+            # Подготовим красивые списки/мапы для UI
+            # MELK устройства: только MELK эффекты; ELK устройства: только ELK эффекты
+            if self._is_melk:
+                effect_keys = ["none"] + [k for k in EFFECTS_MELK_MAP.keys() if k != "none"]
+            else:
+                effect_keys = ["none"] + [k for k in EFFECTS_MAP.keys() if k != "none"]
 
-        self._pretty_effect_list = pretty                          # список красивых строк
-        self._key2pretty = {k: EFFECT_LABELS.get(k, k) for k in all_effect_keys}
-        # обратная мапа: красивая строка -> «сырой» ключ
-        self._pretty2key = {v: k for k, v in self._key2pretty.items()}
-        # мапа: ключ -> True если это MELK эффект (для роутинга)
-        self._melk_effect_keys = set(EFFECTS_MELK_MAP.keys())
+            pretty = []
+            for key in effect_keys:
+                pretty.append(EFFECT_LABELS.get(key, key))
+
+            self._pretty_effect_list = pretty                          # список красивых строк
+            self._key2pretty = {k: EFFECT_LABELS.get(k, k) for k in effect_keys}
+            # обратная мапа: красивая строка -> «сырой» ключ
+            self._pretty2key = {v: k for k, v in self._key2pretty.items()}
+            # мапа: ключ -> True если это MELK эффект (для роутинга)
+            self._melk_effect_keys = set(EFFECTS_MELK_MAP.keys())
 
     # -----------------------
     # Обязательные свойства

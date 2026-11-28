@@ -117,6 +117,7 @@ class BLEDOMInstance:
 
         self._brightness_mode: str = DEFAULT_BRIGHTNESS_MODE
         self._is_melk_og10w = False  # Флаг для специальной модели
+        self._is_melk = False        # Общий флаг: MELK или ELK
 
         self._detect_model()
         asyncio.create_task(self._async_init_state())
@@ -210,6 +211,11 @@ class BLEDOMInstance:
         return getattr(self, "_is_on", False)
 
     @property
+    def is_melk(self) -> bool:
+        """True если это MELK устройство (Magic Lantern), False для ELK."""
+        return getattr(self, "_is_melk", False)
+
+    @property
     def brightness(self) -> int:
         return getattr(self, "_brightness", 255)
 
@@ -239,6 +245,10 @@ class BLEDOMInstance:
                 if name == "MELK-OG10W":
                     self._is_melk_og10w = True
                     LOGGER.info("%s: detected as MELK-OG10W model", self.name)
+                # Общий флаг MELK для любых MELK устройств (индексы 3 и 7)
+                if name in ("MELK", "MELK-OG10W"):
+                    self._is_melk = True
+                    LOGGER.info("%s: detected as MELK device", self.name)
                 return
         self._turn_on_cmd = TURN_ON_CMD[0]
         self._turn_off_cmd = TURN_OFF_CMD[0]
