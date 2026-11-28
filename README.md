@@ -18,8 +18,6 @@
 <p align="center">
   <a href="https://www.home-assistant.io/"><img src="https://img.shields.io/badge/Home%20Assistant-41BDF5?style=for-the-badge&logo=home-assistant&logoColor=white"></a>
   <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg?style=for-the-badge&logo=home-assistantcommunitystore&logoColor=white"></a>
-  <a href="https://github.com/Satimaro/elkbledom-fastlink/releases"><img src="https://img.shields.io/github/v/release/Satimaro/elkbledom-fastlink?style=for-the-badge&color=00C853&logo=semantic-release&logoColor=white"></a>
-  <a href="https://github.com/Satimaro/elkbledom-fastlink/stargazers"><img src="https://img.shields.io/github/stars/Satimaro/elkbledom-fastlink?style=for-the-badge&color=FFD600&logo=github&logoColor=white"></a>
 </p>
 
 <p align="center">
