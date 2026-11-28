@@ -66,10 +66,13 @@ Protocol source: [chameleonbr/LED_UNION — elk-melk.md](https://github.com/cham
 
 ### 🛠️ Installation via [HACS](https://hacs.xyz/) (recommended)
 
-1. Open **HACS**  
-2. Search **elkbledom_fastlink** and install  
-3. Restart Home Assistant  
-4. Add via **Settings → Integrations → Elkbledom-FastLink**
+This fork is not in the default HACS store — add it as a custom repository first:
+
+1. Open **HACS** → **Integrations** → ⋮ (three dots) → **Custom repositories**  
+2. Add `https://github.com/WinderTP/elkbledom-fastlink` as type **Integration**  
+3. Search **elkbledom_fastlink** and install  
+4. Restart Home Assistant  
+5. Add via **Settings → Integrations → Elkbledom-FastLink**
 
 ### 🛠️ Manual Installation
 
