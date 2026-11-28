@@ -429,6 +429,17 @@ class BLEDOMInstance:
         except Exception as e:
             LOGGER.error("%s: set_effect_melk error: %s", self.name, e)
 
+    @retry_bluetooth_connection_error
+    async def set_effect_speed_melk(self, speed: int):
+        """MELK effect speed — frame: 7e 05 02 <speed> 06 ff ff 00 ef"""
+        try:
+            await self._ensure_connected()
+            s = max(1, min(int(speed), 31))
+            self._effect_speed = s
+            await self._write([0x7E, 0x05, 0x02, s, 0x06, 0xFF, 0xFF, 0x00, 0xEF])
+        except Exception as e:
+            LOGGER.error("%s: set_effect_speed_melk error: %s", self.name, e)
+
     async def stop(self):
         await self._async_save_state()
         if self._client and self._client.is_connected:

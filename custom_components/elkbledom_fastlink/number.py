@@ -66,9 +66,12 @@ class BLEDOMSpeedControl(NumberEntity):
         """Send BLE speed command to device."""
         try:
             value_int = int(max(1, min(value, 31)))
-            await self._instance.set_effect_speed(value_int)
+            if self._instance.is_melk:
+                await self._instance.set_effect_speed_melk(value_int)
+            else:
+                await self._instance.set_effect_speed(value_int)
             self._effect_speed = value_int
             self.async_write_ha_state()
-            _LOGGER.debug("%s: effect speed set to %d", self._instance.name, value_int)
+            _LOGGER.debug("%s: effect speed set to %d (melk=%s)", self._instance.name, value_int, self._instance.is_melk)
         except Exception as e:
             _LOGGER.error("Failed to set effect speed: %s", e)
