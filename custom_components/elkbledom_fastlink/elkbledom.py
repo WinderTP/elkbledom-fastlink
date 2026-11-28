@@ -158,6 +158,8 @@ class BLEDOMInstance:
                     "brightness": self._brightness,
                     "color_temp": self._color_temp_kelvin,
                     "brightness_mode": self._brightness_mode,
+                    "last_effect": getattr(self, "_last_effect", None),
+                    "effect_speed": getattr(self, "_effect_speed", 16),
                 }
 
             data[self.address] = payload
@@ -175,6 +177,8 @@ class BLEDOMInstance:
         self._brightness = int(state.get("brightness", 255))
         self._color_temp_kelvin = int(state.get("color_temp", 5000))
         self._brightness_mode = str(state.get("brightness_mode", DEFAULT_BRIGHTNESS_MODE))
+        self._last_effect = state.get("last_effect")
+        self._effect_speed = int(state.get("effect_speed", 16))
 
     # ---------------------------------------------------------
     # Режим яркости и переподключение
@@ -299,7 +303,19 @@ class BLEDOMInstance:
     async def turn_on(self):
         await self._write(self._turn_on_cmd)
         await asyncio.sleep(0.2)
-        await self.set_color(self._rgb_color, self._brightness)
+        # Restore effect if one was active, otherwise restore static color
+        last_effect = getattr(self, "_last_effect", None)
+        if last_effect is not None:
+            if self._is_melk:
+                await self.set_effect_melk(last_effect)  # type: ignore[arg-type]
+            else:
+                await self.set_effect(last_effect)  # type: ignore[arg-type]
+            # Also restore effect speed
+            effect_speed = getattr(self, "_effect_speed", None)
+            if effect_speed is not None:
+                await self.set_effect_speed(effect_speed)
+        else:
+            await self.set_color(self._rgb_color, self._brightness)
         self._is_on = True
 
     @retry_bluetooth_connection_error
@@ -401,6 +417,7 @@ class BLEDOMInstance:
                 return
             await self._write([0x7E, 0x00, 0x03, value, 0x03, 0x00, 0x00, 0x00, 0xEF])
             self._last_effect = value
+            await self._async_save_state()
         except Exception as e:
             LOGGER.error("%s: set_effect error: %s", self.name, e)
 
@@ -420,6 +437,7 @@ class BLEDOMInstance:
             # 0x00 is a VALID effect (auto_play) for MELK - don't treat as 'off'
             await self._write([0x7E, 0x05, 0x03, value, 0x06, 0xFF, 0xFF, 0x00, 0xEF])
             self._last_effect = value
+            await self._async_save_state()
         except Exception as e:
             LOGGER.error("%s: set_effect_melk error: %s", self.name, e)
 
@@ -431,6 +449,7 @@ class BLEDOMInstance:
             s = max(0, min(int(speed), 100))
             self._effect_speed = s
             await self._write([0x7E, 0x04, 0x02, s, 0xFF, 0xFF, 0xFF, 0x00, 0xEF])
+            await self._async_save_state()
         except Exception as e:
             LOGGER.error("%s: set_effect_speed error: %s", self.name, e)
 

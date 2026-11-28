@@ -157,7 +157,8 @@ class BLEDOMLight(LightEntity):
                 _LOGGER.debug("Applied MELK effect: key=%s id=0x%02X", effect_key, effect_id)
 
         if not kwargs:
-            await self._instance.set_color(self._instance.rgb_color)
+            # Instance turn_on() now restores effect or color automatically
+            pass
 
         self.async_write_ha_state()
 
