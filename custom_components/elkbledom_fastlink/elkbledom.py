@@ -113,6 +113,7 @@ class BLEDOMInstance:
         self._stopped = False  # set True in stop() to halt reconnect loop
         self._connecting = False  # true while _ensure_connected is running
         self._write_lock = asyncio.Lock()  # serialize writes to prevent buffer overflow
+        self._paired = False  # track if we've bonded with the device
 
         # Начальные значения
         self._is_on = False
@@ -298,6 +299,14 @@ class BLEDOMInstance:
                             self._write_uuid = c
                             break
                     LOGGER.info("%s connected", self._device.name)
+                    # Attempt pairing (bonding) on first connect — reuses LTK on reconnect
+                    if not self._paired:
+                        try:
+                            await client.pair()
+                            self._paired = True
+                            LOGGER.info("%s: paired (bonded), LTK stored for encrypted reconnects", self._device.name)
+                        except Exception as pair_err:
+                            LOGGER.warning("%s: pairing failed (continuing unauthenticated): %s", self._device.name, pair_err)
                 except Exception as e:
                     LOGGER.error("%s: connection failed: %s", self._device.name, e)
                     self._cached_services = None
@@ -345,6 +354,7 @@ class BLEDOMInstance:
                     self._client = None
                 self._cached_services = None
                 self._write_uuid = None
+                self._paired = False  # allow re-pairing on next successful connect
                 delay = min(delay * 2, 60)  # cap at 60s
 
     async def _heartbeat(self):
@@ -382,6 +392,7 @@ class BLEDOMInstance:
                 self._client = None
                 self._cached_services = None
                 self._write_uuid = None
+                self._paired = False  # allow re-pairing on next successful connect
                 raise
 
     @retry_bluetooth_connection_error
