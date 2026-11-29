@@ -289,16 +289,23 @@ class BLEDOMInstance:
                 LOGGER.info("%s connected", self._device.name)
             except Exception as e:
                 LOGGER.error("%s: connection failed: %s", self._device.name, e)
+                self._cached_services = None
+                self._write_uuid = None
                 await asyncio.sleep(5)
                 asyncio.create_task(self._ensure_connected())
 
     def _disconnected(self, _client):
+        LOGGER.warning("%s: disconnected, scheduling reconnect", self._device.name)
         asyncio.create_task(self._ensure_connected())
 
     async def _heartbeat(self):
         while True:
-            if not self._client or not self._client.is_connected:
-                await self._ensure_connected()
+            try:
+                if not self._client or not self._client.is_connected:
+                    LOGGER.info("%s: heartbeat detected disconnect, reconnecting", self._device.name)
+                    await self._ensure_connected()
+            except Exception as e:
+                LOGGER.error("%s: heartbeat error: %s", self._device.name, e)
             await asyncio.sleep(30)
 
     # ---------------------------------------------------------
@@ -307,6 +314,8 @@ class BLEDOMInstance:
     @retry_bluetooth_connection_error
     async def _write(self, data: list[int]):
         await self._ensure_connected()
+        if not self._write_uuid:
+            raise RuntimeError("Write characteristic not available")
         await self._client.write_gatt_char(self._write_uuid, bytearray(data), False)
 
     @retry_bluetooth_connection_error
