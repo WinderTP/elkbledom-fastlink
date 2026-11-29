@@ -82,6 +82,13 @@ def retry_bluetooth_connection_error(func: WrapFuncType) -> WrapFuncType:
                 if attempt == DEFAULT_ATTEMPTS - 1:
                     LOGGER.error("%s: BLE exception: %s", self.name, err)
                     raise
+                await asyncio.sleep(BLEAK_BACKOFF_TIME)
+            except Exception as err:
+                # Catch-all for any other BLE-related errors (timeouts, etc.)
+                if attempt == DEFAULT_ATTEMPTS - 1:
+                    LOGGER.error("%s: unexpected BLE error: %s", self.name, err)
+                    raise
+                await asyncio.sleep(BLEAK_BACKOFF_TIME)
     return cast(WrapFuncType, _async_wrap_retry)
 
 # ---------------------------------------------------------
@@ -259,6 +266,7 @@ class BLEDOMInstance:
         self._turn_on_cmd = TURN_ON_CMD[0]
         self._turn_off_cmd = TURN_OFF_CMD[0]
 
+    @retry_bluetooth_connection_error
     async def _ensure_connected(self):
         if self._client and self._client.is_connected:
             return
