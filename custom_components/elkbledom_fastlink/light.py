@@ -125,7 +125,19 @@ class BLEDOMLight(LightEntity):
     # --------------------------------
     async def async_turn_on(self, **kwargs):
         _LOGGER.debug("Turn ON with kwargs: %s", kwargs)
-        await self._instance.turn_on()
+
+        # Если явно запрошен цвет/эффект — kwargs полностью описывают desired
+        # состояние, поэтому сохранённый эффект НЕ воспроизводим. Иначе каждый
+        # turn_on перезапускал анимацию поверх выбранной статики (откат к эффекту).
+        explicit_mode = (
+            ATTR_RGB_COLOR in kwargs
+            or ATTR_COLOR_TEMP_KELVIN in kwargs
+            or ATTR_EFFECT in kwargs
+        )
+        if not self._instance.is_on:
+            await self._instance.turn_on(restore_effect=not explicit_mode)
+        elif not kwargs:
+            await self._instance.turn_on(restore_effect=True)
 
         if ATTR_BRIGHTNESS in kwargs:
             await self._instance.set_brightness(kwargs[ATTR_BRIGHTNESS])
@@ -145,7 +157,13 @@ class BLEDOMLight(LightEntity):
             pretty_name = kwargs[ATTR_EFFECT]
             # Конвертим в «сырой» ключ, если возможно
             effect_key = self._pretty2key.get(pretty_name, pretty_name)
-            if effect_key in EFFECTS_MAP:
+            if effect_key == "none":
+                # "💡 Static": для MELK 0x00 — это Auto Play (эффект!), а не выключатель,
+                # поэтому статичный режим реализуем через статичный цвет.
+                await self._instance.set_effect(0x00)
+                self._current_effect_key = "none"
+                _LOGGER.debug("Static mode: effect cleared")
+            elif effect_key in EFFECTS_MAP:
                 effect_id = EFFECTS_MAP[effect_key]
                 await self._instance.set_effect(effect_id)
                 self._current_effect_key = effect_key

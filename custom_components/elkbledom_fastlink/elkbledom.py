@@ -114,6 +114,7 @@ class BLEDOMInstance:
         self._connecting = False  # true while _ensure_connected is running
         self._write_lock = asyncio.Lock()  # serialize writes to prevent buffer overflow
         self._paired = False  # track if we've bonded with the device
+        self._pair_supported = True  # становится False, если адаптер/прокси не умеет SMP
 
         # Начальные значения
         self._is_on = False
@@ -300,13 +301,21 @@ class BLEDOMInstance:
                             break
                     LOGGER.info("%s connected", self._device.name)
                     # Attempt pairing (bonding) on first connect — reuses LTK on reconnect
-                    if not self._paired:
+                    if not self._paired and self._pair_supported:
                         try:
                             await client.pair()
                             self._paired = True
                             LOGGER.info("%s: paired (bonded), LTK stored for encrypted reconnects", self._device.name)
                         except Exception as pair_err:
-                            LOGGER.warning("%s: pairing failed (continuing unauthenticated): %s", self._device.name, pair_err)
+                            # -95 = EOPNOTSUPP: Bluetooth-прокси (ESPHome) и часть
+                            # адаптеров не поддерживают SMP-сопряжение через BlueZ.
+                            # Пробуем один раз, дальше не повторяем.
+                            text = f"{pair_err}".lower()
+                            if "-95" in text or "eopnotsupp" in text or "notsupported" in text or "not supported" in text:
+                                self._pair_supported = False
+                                LOGGER.info("%s: SMP pairing unsupported by this adapter/proxy — bonding disabled", self._device.name)
+                            else:
+                                LOGGER.warning("%s: pairing failed (continuing unauthenticated): %s", self._device.name, pair_err)
                 except Exception as e:
                     LOGGER.error("%s: connection failed: %s", self._device.name, e)
                     self._cached_services = None
@@ -396,12 +405,14 @@ class BLEDOMInstance:
                 raise
 
     @retry_bluetooth_connection_error
-    async def turn_on(self):
+    async def turn_on(self, restore_effect: bool = True):
         await self._write(self._turn_on_cmd)
         await asyncio.sleep(0.2)
-        # Restore effect if one was active, otherwise restore static color
+        # Восстанавливаем эффект, только если он был активен И его не отменили
+        # явным выбором статичного цвета (restore_effect=False).
+        # Иначе каждый turn_on перезапускал анимацию поверх выбранной статики.
         last_effect = getattr(self, "_last_effect", None)
-        if last_effect is not None:
+        if restore_effect and last_effect is not None:
             if self._is_melk:
                 await self.set_effect_melk(last_effect)  # type: ignore[arg-type]
             else:
@@ -410,7 +421,7 @@ class BLEDOMInstance:
             effect_speed = getattr(self, "_effect_speed", None)
             if effect_speed is not None:
                 await self.set_effect_speed(effect_speed)
-        else:
+        elif restore_effect:
             await self.set_color(self._rgb_color, self._brightness)
         self._is_on = True
 
@@ -473,6 +484,9 @@ class BLEDOMInstance:
         rr, gg, bb = int(r * scale), int(g * scale), int(b * scale)
         await self._write([0x7E, 0x00, 0x05, 0x03, rr, gg, bb, 0x00, 0xEF])
 
+        # Статичный цвет = эффект выключен. Без этого следующий turn_on()
+        # проигрывал бы сохранённый эффект поверх выбранной статики.
+        self._last_effect = None
         self._is_on = True
         await self._async_save_state()
 
