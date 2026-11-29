@@ -111,6 +111,7 @@ class BLEDOMInstance:
         self._write_uuid = None
         self._reconnect_task: asyncio.Task | None = None  # single-flight guard
         self._stopped = False  # set True in stop() to halt reconnect loop
+        self._connecting = False  # true while _ensure_connected is running
 
         # Начальные значения
         self._is_on = False
@@ -277,32 +278,38 @@ class BLEDOMInstance:
     async def _ensure_connected(self):
         if self._client and self._client.is_connected:
             return
-        async with self._connect_lock:
-            try:
-                client = await establish_connection(
-                    BleakClientWithServiceCache,
-                    self._device,
-                    self._device.name,
-                    self._disconnected,
-                    cached_services=self._cached_services,
-                )
-                self._client = client
-                self._cached_services = client.services
-                for ch in WRITE_CHARACTERISTIC_UUIDS:
-                    c = client.services.get_characteristic(ch)
-                    if c:
-                        self._write_uuid = c
-                        break
-                LOGGER.info("%s connected", self._device.name)
-            except Exception as e:
-                LOGGER.error("%s: connection failed: %s", self._device.name, e)
-                self._cached_services = None
-                self._write_uuid = None
-                raise  # let the reconnect loop handle retries with backoff
+        self._connecting = True
+        try:
+            async with self._connect_lock:
+                try:
+                    client = await establish_connection(
+                        BleakClientWithServiceCache,
+                        self._device,
+                        self._device.name,
+                        self._disconnected,
+                        cached_services=self._cached_services,
+                    )
+                    self._client = client
+                    self._cached_services = client.services
+                    for ch in WRITE_CHARACTERISTIC_UUIDS:
+                        c = client.services.get_characteristic(ch)
+                        if c:
+                            self._write_uuid = c
+                            break
+                    LOGGER.info("%s connected", self._device.name)
+                except Exception as e:
+                    LOGGER.error("%s: connection failed: %s", self._device.name, e)
+                    self._cached_services = None
+                    self._write_uuid = None
+                    raise  # let the reconnect loop handle retries with backoff
+        finally:
+            self._connecting = False
 
     def _disconnected(self, _client):
-        LOGGER.warning("%s: disconnected, scheduling reconnect", self._device.name)
-        self._schedule_reconnect()
+        LOGGER.warning("%s: disconnected", self._device.name)
+        # Don't schedule reconnect if _ensure_connected is already running (it will retry)
+        if not self._connecting:
+            self._schedule_reconnect()
 
     def _schedule_reconnect(self):
         """Start a single reconnect chain if one isn't already running."""
