@@ -112,6 +112,7 @@ class BLEDOMInstance:
         self._reconnect_task: asyncio.Task | None = None  # single-flight guard
         self._stopped = False  # set True in stop() to halt reconnect loop
         self._connecting = False  # true while _ensure_connected is running
+        self._write_lock = asyncio.Lock()  # serialize writes to prevent buffer overflow
 
         # Начальные значения
         self._is_on = False
@@ -364,7 +365,21 @@ class BLEDOMInstance:
         await self._ensure_connected()
         if not self._write_uuid:
             raise RuntimeError("Write characteristic not available")
-        await self._client.write_gatt_char(self._write_uuid, bytearray(data), False)
+        async with self._write_lock:
+            try:
+                await self._client.write_gatt_char(self._write_uuid, bytearray(data), False)
+            except Exception as e:
+                LOGGER.warning("%s: write failed (%s), triggering reconnect", self._device.name, e)
+                # Force reconnect on next operation
+                if self._client:
+                    try:
+                        await self._client.disconnect()
+                    except Exception:
+                        pass
+                self._client = None
+                self._cached_services = None
+                self._write_uuid = None
+                raise
 
     @retry_bluetooth_connection_error
     async def turn_on(self):
