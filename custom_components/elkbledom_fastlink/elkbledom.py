@@ -368,6 +368,9 @@ class BLEDOMInstance:
         async with self._write_lock:
             try:
                 await self._client.write_gatt_char(self._write_uuid, bytearray(data), False)
+                # Small delay to prevent overwhelming the device's tiny BLE buffer
+                # Elk-bledom controllers drop connection if flooded with writes
+                await asyncio.sleep(0.05)
             except Exception as e:
                 LOGGER.warning("%s: write failed (%s), triggering reconnect", self._device.name, e)
                 # Force reconnect on next operation
