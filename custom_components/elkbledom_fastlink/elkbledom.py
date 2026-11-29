@@ -111,6 +111,8 @@ class BLEDOMInstance:
 
         self._effect_speed: int = 16
         self._last_effect: int | None = None
+        self._last_speed_write: float = 0.0  # timestamp of last speed command
+        self._speed_write_lock = asyncio.Lock()  # prevent concurrent speed writes
 
         self._min_color_temp_kelvin = 1800
         self._max_color_temp_kelvin = 7000
@@ -444,14 +446,22 @@ class BLEDOMInstance:
     @retry_bluetooth_connection_error
     async def set_effect_speed(self, speed: int):
         """Effect speed — frame: 7e 04 02 <speed> ff ff ff 00 ef (0..100, same for ELK and MELK)"""
-        try:
-            await self._ensure_connected()
-            s = max(0, min(int(speed), 100))
-            self._effect_speed = s
-            await self._write([0x7E, 0x04, 0x02, s, 0xFF, 0xFF, 0xFF, 0x00, 0xEF])
-            await self._async_save_state()
-        except Exception as e:
-            LOGGER.error("%s: set_effect_speed error: %s", self.name, e)
+        # Debounce: prevent flooding the BLE connection with rapid speed changes
+        async with self._speed_write_lock:
+            now = asyncio.get_event_loop().time()
+            min_interval = 0.15  # 150ms minimum between speed commands
+            elapsed = now - self._last_speed_write
+            if elapsed < min_interval:
+                await asyncio.sleep(min_interval - elapsed)
+            try:
+                await self._ensure_connected()
+                s = max(0, min(int(speed), 100))
+                self._effect_speed = s
+                await self._write([0x7E, 0x04, 0x02, s, 0xFF, 0xFF, 0xFF, 0x00, 0xEF])
+                self._last_speed_write = asyncio.get_event_loop().time()
+                await self._async_save_state()
+            except Exception as e:
+                LOGGER.error("%s: set_effect_speed error: %s", self.name, e)
 
     async def stop(self):
         await self._async_save_state()
