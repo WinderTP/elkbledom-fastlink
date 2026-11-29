@@ -109,6 +109,8 @@ class BLEDOMInstance:
         self._connect_lock = asyncio.Lock()
         self._cached_services: BleakGATTServiceCollection | None = None
         self._write_uuid = None
+        self._reconnect_task: asyncio.Task | None = None  # single-flight guard
+        self._stopped = False  # set True in stop() to halt reconnect loop
 
         # Начальные значения
         self._is_on = False
@@ -207,6 +209,7 @@ class BLEDOMInstance:
             await self.stop()
         except Exception:
             pass
+        self._stopped = False  # allow reconnect loops to run again
         await asyncio.sleep(1.0)
         await self._ensure_connected()
         LOGGER.info("%s: reconnected after mode change (%s)", self.name, self._brightness_mode)
@@ -245,7 +248,11 @@ class BLEDOMInstance:
     # ---------------------------------------------------------
     async def _delayed_connect(self):
         await asyncio.sleep(3)
-        await self._ensure_connected()
+        try:
+            await self._ensure_connected()
+        except Exception as e:
+            LOGGER.warning("%s: initial connect failed: %s — scheduling reconnect", self._device.name, e)
+            self._schedule_reconnect()
 
     def _detect_model(self):
         for i, name in enumerate(NAME_ARRAY):
@@ -291,19 +298,53 @@ class BLEDOMInstance:
                 LOGGER.error("%s: connection failed: %s", self._device.name, e)
                 self._cached_services = None
                 self._write_uuid = None
-                await asyncio.sleep(5)
-                asyncio.create_task(self._ensure_connected())
+                raise  # let the reconnect loop handle retries with backoff
 
     def _disconnected(self, _client):
         LOGGER.warning("%s: disconnected, scheduling reconnect", self._device.name)
-        asyncio.create_task(self._ensure_connected())
+        self._schedule_reconnect()
+
+    def _schedule_reconnect(self):
+        """Start a single reconnect chain if one isn't already running."""
+        if self._stopped:
+            return
+        if self._reconnect_task and not self._reconnect_task.done():
+            return  # already reconnecting — don't stack more
+        self._reconnect_task = asyncio.create_task(self._reconnect_loop())
+
+    async def _reconnect_loop(self):
+        """Reconnect with exponential backoff until successful or stopped."""
+        delay = 5
+        while not self._stopped:
+            if self._client and self._client.is_connected:
+                return  # already connected
+            LOGGER.info("%s: reconnect attempt (backoff %ds)", self._device.name, delay)
+            await asyncio.sleep(delay)
+            if self._stopped:
+                return
+            try:
+                await self._ensure_connected()
+                LOGGER.info("%s: reconnected successfully", self._device.name)
+                return
+            except Exception as e:
+                LOGGER.error("%s: reconnect failed: %s — retrying in %ds", self._device.name, e, delay * 2)
+                # Dispose the failed client to free BLE resources
+                if self._client:
+                    try:
+                        await self._client.dispose()
+                    except Exception:
+                        pass
+                    self._client = None
+                self._cached_services = None
+                self._write_uuid = None
+                delay = min(delay * 2, 60)  # cap at 60s
 
     async def _heartbeat(self):
-        while True:
+        while not self._stopped:
             try:
                 if not self._client or not self._client.is_connected:
                     LOGGER.info("%s: heartbeat detected disconnect, reconnecting", self._device.name)
-                    await self._ensure_connected()
+                    self._schedule_reconnect()
             except Exception as e:
                 LOGGER.error("%s: heartbeat error: %s", self._device.name, e)
             await asyncio.sleep(30)
@@ -481,6 +522,10 @@ class BLEDOMInstance:
                 LOGGER.error("%s: set_effect_speed error: %s", self.name, e)
 
     async def stop(self):
+        self._stopped = True
+        # Cancel any in-flight reconnect loop
+        if self._reconnect_task and not self._reconnect_task.done():
+            self._reconnect_task.cancel()
         await self._async_save_state()
         if self._client and self._client.is_connected:
             await self._client.disconnect()
